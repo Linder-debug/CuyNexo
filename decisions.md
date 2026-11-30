@@ -11,7 +11,7 @@ Linder autorizó implementar sin recortes la base técnica del [plan v0.3](doc/1
 - Una ronda activa por instalación local, con datos sintéticos de 3 a 8 participantes.
 - TypeScript para la implementación, SQLite para la persistencia del P0 y Horizon para la integración con Stellar testnet.
 - Stellar clásico para liquidar. En el caso base, cuatro participantes consienten la misma versión y los dos pagadores firman el mismo cuerpo de una transacción con tres pagos.
-- El primer bloque autorizado es el neteo local, con el caso de cuatro empresas y las pruebas A01–A03. ChatGPT implementa, Instinct verifica de forma independiente y Linder decide sobre la revisión y el avance.
+- El primer bloque autorizado es el neteo local, con el caso de cuatro empresas y las pruebas A01–A03. El asistente de IA de implementación implementa, el asistente de IA de verificación verifica de forma independiente y Linder decide sobre la revisión y el avance.
 
 El cierre de la revisión formal G0 queda sin acreditar en la documentación disponible. La autorización conserva el alcance completo del plan. Los bloques de consentimiento, persistencia, firma, liquidación en testnet, recuperación por hash, vista local, comparación y entrega siguen en la secuencia v0.3. La librería concreta de Stellar se usará en la etapa de integración.
 
@@ -39,7 +39,7 @@ Con la nueva versión pasaron las 30 pruebas locales. Una respuesta HTTP 400 sim
 
 ## T04: recuperación por hash, 24 de noviembre de 2026
 
-Se validó localmente la corrección de Instinct en la consulta por hash. Los expedientes de B01 y B02 se conservan en el [registro T03](doc/evidencia-t03/registro-ejecuciones.md). El coordinador persiste el intento único y el sobre antes del envío, y usa el mismo hash para recuperar el resultado. La falta de confirmación mantiene `RECONCILING`, incluso si pasó la vigencia local. B04 en testnet, la vista local y el resto de la secuencia v0.3 se mantienen. Ver [resultados y límites de T04](doc/resultados-t04.md).
+Se validó localmente la corrección del asistente de IA de verificación en la consulta por hash. Los expedientes de B01 y B02 se conservan en el [registro T03](doc/evidencia-t03/registro-ejecuciones.md). El coordinador persiste el intento único y el sobre antes del envío, y usa el mismo hash para recuperar el resultado. La falta de confirmación mantiene `RECONCILING`, incluso si pasó la vigencia local. B04 en testnet, la vista local y el resto de la secuencia v0.3 se mantienen. Ver [resultados y límites de T04](doc/resultados-t04.md).
 
 ## Publicación y seguridad
 
