@@ -47,11 +47,39 @@ try {
       height: 900,
     });
     p.on("dialog", (d) => d.accept());
+    await p.emulateTimezone(process.env.CUYNEXO_BROWSER_TZ ?? "Asia/Tokyo");
     await p.goto(origin, { waitUntil: "networkidle2" });
     p.setDefaultTimeout(5000);
     return p;
   }
   const admin = await page();
+  assert.equal(await admin.$eval("#transportNotice", (e) => e.textContent.trim()), "Simulación local · No se envían transacciones a Stellar.");
+  async function assertLimaDeadlines(p, signing = false) {
+    const result = await p.evaluate(async (signing) => {
+      const response = await fetch("/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!response.ok) throw Error("No se pudo consultar el estado");
+      const s = await response.json();
+      const lima = (timestamp) => new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(timestamp)) + " (Lima)";
+      const checks = [
+        { label: "Plazo para decidir", timestamp: s.agreement.consentBy, selector: "#agreement" },
+        { label: "Plazo para liquidar", timestamp: s.agreement.settleBy, selector: "#agreement" },
+      ];
+      if (signing) checks.push({ label: "Plazo para firmar", timestamp: s.maxTime * 1000, selector: "#auth" });
+      return {
+        browserZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        checks: checks.map((item) => ({
+          label: item.label,
+          expected: item.label + " · " + lima(item.timestamp),
+          actual: document.querySelector(item.selector).textContent.split("\n").find((line) => line.startsWith(item.label)),
+        })),
+      };
+    }, signing);
+    assert.equal(result.browserZone, process.env.CUYNEXO_BROWSER_TZ ?? "Asia/Tokyo");
+    for (const item of result.checks) {
+      assert.equal(item.actual, item.expected);
+      console.log("PASS B1 Lima:", item.actual);
+    }
+  }
   async function click(p, id, condition) {
     await p.waitForSelector("#" + id, { visible: true });
     await p.$eval("#" + id, (e) => e.scrollIntoView({ block: "center" }));
@@ -107,6 +135,7 @@ try {
     "freeze",
     "document.querySelector('#agreement').textContent.includes('Pendiente de decisiones')",
   );
+  await assertLimaDeadlines(admin);
   await click(
     admin,
     "cancel",
@@ -192,6 +221,7 @@ try {
     "prepare",
     "document.querySelector('#auth').textContent.includes('Plazo para firmar')",
   );
+  await assertLimaDeadlines(admin, true);
   for (const id of ["B", "A"]) {
     await pages[id].click('a[href="#au"]');
     await click(
