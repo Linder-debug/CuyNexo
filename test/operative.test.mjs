@@ -287,3 +287,45 @@ test('Complemento P0: evidencia por hash y empresa, saldos incompletos y cronome
   assert.ok(!json.includes(receipt.envelope_xdr));assert.ok(!json.includes(l.s.latest().consents[0].signature));
   assert.ok(!json.includes(l.keys.A.secret()));
 });
+
+test('B1 HTTP: indicador coherente con el transporte efectivo', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cuynexo-b1-'));
+  try {
+    for (const mode of ['success', 'lost-response', 'testnet']) {
+      const app = application(join(dir, mode + '.sqlite'), Date.now, mode, () => { throw Error('B1 no debe consultar Horizon'); });
+      try {
+        await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+        const origin = 'http://127.0.0.1:' + app.server.address().port;
+        const response = await fetch(origin + '/');
+        assert.equal(response.status, 200);
+        const html = await response.text();
+        assert.ok(!html.includes('Prototipo de diseño · No constituye evidencia de ejecución'));
+        const notice = html.match(/<aside id="transportNotice">\s*([^<]+)\s*<\/aside>/)?.[1].trim();
+        const expected = mode === 'testnet'
+          ? 'Stellar TESTNET · Red de pruebas. No se utilizan fondos reales.'
+          : 'Simulación local · No se envían transacciones a Stellar.';
+        assert.equal(notice, expected);
+        if (mode === 'testnet') {
+          assert.ok(html.includes('Stellar TESTNET · activos de prueba'));
+          assert.ok(html.includes('Enviar a Stellar testnet'));
+          assert.ok(!html.includes('Enviar al simulador'));
+        } else {
+          assert.ok(html.includes('Simulación local · pagos sin conexión a la red'));
+          assert.ok(html.includes('Enviar al simulador'));
+          assert.ok(!html.includes('Enviar a Stellar testnet'));
+        }
+        const login = await fetch(origin + '/admin', { method: 'POST', headers: { origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: app.code }) });
+        assert.equal(login.status, 200);
+        const cookie = login.headers.get('set-cookie').split(';')[0];
+        const stateResponse = await fetch(origin + '/state', { method: 'POST', headers: { origin, cookie, 'Content-Type': 'application/json' }, body: '{}' });
+        assert.equal(stateResponse.status, 200);
+        const state = await stateResponse.json();
+        assert.equal(state.transport, mode === 'testnet' ? 'testnet' : 'simulation');
+      } finally {
+        await new Promise(resolve => app.server.close(resolve));
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
