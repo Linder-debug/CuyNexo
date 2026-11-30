@@ -36,7 +36,9 @@ export function application(path, clock = Date.now, mode = 'success', createServ
         res.setHeader('Content-Type',({'/archivo.woff2':'font/woff2','/archivo-w01':'text/plain; charset=utf-8','/pt-sans.woff2':'font/woff2','/source-code-pro.woff2':'font/woff2','/logo.png':'image/png','/':'text/html; charset=utf-8','/style.css':'text/css','/fixture.json':'application/json','/archivo.json':'application/json','/b05.json':'application/json'})[req.url] ?? 'text/javascript');
         const bytes = await readFile(new URL('../'+files.get(req.url),import.meta.url));
         if (req.url === '/' && mode === 'testnet') {
-          return res.end(bytes.toString().replace('Simulación local · pagos sin conexión a la red','Stellar TESTNET · activos de prueba')
+          return res.end(bytes.toString()
+            .replace('Simulación local · pagos sin conexión a la red','Stellar TESTNET · activos de prueba')
+            .replace('Simulación local · No se envían transacciones a Stellar.','Stellar TESTNET · Red de pruebas. No se utilizan fondos reales.')
             .replace('Enviar al simulador','Enviar a Stellar testnet'));
         }
         return res.end(bytes);
