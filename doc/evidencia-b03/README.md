@@ -1,6 +1,6 @@
 # Revisión B03 · Firma faltante y sobre vencido
 
-**Dictamen.** Los dos expedientes de Instinct son válidos como evidencia histórica de rechazo para B03. No hace falta repetirlos para demostrar los rechazos previstos. La revisión comprobó los archivos y el código adjuntos, con regresiones locales. No volvió a consultar Stellar testnet.
+**Dictamen.** Los dos expedientes del asistente de IA de verificación son válidos como evidencia histórica de rechazo para B03. No hace falta repetirlos para demostrar los rechazos previstos. La revisión comprobó los archivos y el código adjuntos, con regresiones locales. No volvió a consultar Stellar testnet.
 
 | Caso | Hash reportado | Hallazgo |
 |---|---|---|
