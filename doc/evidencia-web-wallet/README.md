@@ -78,5 +78,20 @@ Condiciones para reproducir: la extensión necesita un Chrome con pantalla (por 
 Límites de W02:
 - Solo el camino exitoso, en escritorio (1440 px), con una sola ronda y datos sintéticos. No se probaron con la extensión real el rechazo, la pérdida de respuesta, la recuperación ni «Consultar estado» contra testnet.
 - La vista de C ya mostraba el resultado confirmado antes de pulsar «Verificar resultado» (se actualiza al abrir Resultado), de modo que la confirmación no se atribuye solo al botón.
-- En modo testnet la franja superior sigue con el texto «Prototipo de diseño · No constituye evidencia de ejecución», y el plazo no usa el formato de hora de Lima en 24 horas sin segundos. Son dos ajustes menores pendientes.
+- Durante W02, en modo testnet la franja superior conservaba el texto «Prototipo de diseño · No constituye evidencia de ejecución», y los vencimientos no utilizaban el formato de hora de Lima en 24 horas sin segundos. Esta observación corresponde a la interfaz del 27 de noviembre de 2026.
 - Las cuentas y la transacción son públicas en Testnet y desaparecen cuando la red se reinicia. Las capturas no contienen frases de recuperación, claves ni contraseñas. Las ventanas de firma de mensaje muestran un desafío de sesión ya consumido.
+
+## Actualización posterior: B1 (30 de noviembre de 2026)
+
+Los dos ajustes visuales identificados durante W02 fueron incorporados posteriormente en la rama `dev/varial-horizon-testnet`.
+
+La punta reportada para B1 es el commit `c786f24a996c81179bdc80a3d460b8814760cd60`, con 72 de 72 pruebas locales reportadas por el operador técnico.
+
+Cambios:
+
+- Vencimientos presentados en la zona horaria America/Lima, formato de 24 horas y sin segundos.
+- Aviso diferenciado de simulación local y Stellar testnet, según el transporte configurado en el servidor.
+
+Esta actualización no modifica las condiciones, resultados, capturas ni cifras históricas de W01 y W02.
+
+No se acredita aquí una nueva ejecución de liquidación con Varial real después de B1. Se mantienen los límites de cobertura de W02.
