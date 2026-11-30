@@ -27,4 +27,4 @@ Los importes son un ejemplo sintético. El 81,25 % mide reducción del volumen t
 
 ## Procedencia y copia para publicación
 
-Los tres originales se conservan sin cambios en Drive. Esta copia del plan mantiene el mismo contenido visible; solo se retiraron enlaces privados de biblioteca de ChatGPT. La presentación y la infografía se copiaron sin cambios. No se publican conversaciones ni materiales privados enlazados por el plan original.
+Los tres originales se conservan sin cambios en Drive. Esta copia del plan mantiene el mismo contenido visible; solo se retiraron enlaces privados de la biblioteca de una herramienta de IA y se sustituyeron dos referencias nominales a herramientas de IA (páginas 7 y 10). La presentación y la infografía se copiaron sin cambios. No se publican conversaciones ni materiales privados enlazados por el plan original.

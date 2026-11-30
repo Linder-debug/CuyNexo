@@ -11,7 +11,7 @@ CuyNexo propone compensar obligaciones entre empresas ficticias y liquidar los p
 |---|---|
 | **Confirmado** | La base aprobada usa una ronda local con datos sintéticos, TypeScript, SQLite y Horizon testnet. El caso base requiere cuatro consentimientos fuera de cadena y dos firmas de pago en una transacción clásica de Stellar. |
 | **Disponible en esta rama** | Motor determinista, SQLite para rondas y versiones, hash del acuerdo y control local de unanimidad. La demo usa cuatro empresas y tres pagos residuales. T03 añade comprobación Ed25519 y XDR clásico con dos firmas. Ver [A01–A03](resultados-neteo-a01-a03.md), [T02](resultados-t02.md) y [T03](resultados-t03.md). T04 añade el intento único persistente y la [reconciliación local por hash](resultados-t04.md). |
-| **Pendiente** | Vista local, comparación y B04 en testnet. El registro histórico documenta los resultados de B01 y B02. |
+| **Disponible en esta rama** | Vista local de revisión, web operativa y comparación B05. El registro histórico documenta B01, B02 y B04 en testnet. La comparación con transferencias independientes utiliza una simulación. |
 
 El [registro de decisiones](../decisions.md) identifica lo aprobado. Soroban se reconsideraría si surge una regla persistente en cadena que Stellar clásico no pueda cubrir.
 
@@ -19,7 +19,7 @@ El [registro de decisiones](../decisions.md) identifica lo aprobado. Soroban se 
 
 | Componente | Responsabilidad |
 |---|---|
-| **Interfaz local y sesiones de firma** | Mostrar obligaciones, acuerdo, autorizaciones y resultado. Cada firmante conserva su clave y revisa el contenido que va a firmar. La v0.3 propone firma por CLI y una vista web local de revisión. |
+| **Interfaz local y sesiones de firma** | Mostrar obligaciones, acuerdo, autorizaciones y resultado. Cada firmante conserva su clave y revisa el contenido que va a firmar. La web operativa permite identificación, consentimiento y firma mediante Varial en sesiones separadas. La vista web local de revisión conserva los escenarios históricos. |
 | **Motor de neteo** | Validar obligaciones sintéticas, calcular saldo de cada participante y generar pagos residuales en orden determinista. Usa importes enteros en unidades mínimas y verifica que la suma de saldos sea cero. |
 | **Coordinador** | Congelar la versión del acuerdo, comprobar consentimientos y firmas y gestionar el envío y la reconciliación. La propuesta vincula el hash del acuerdo al memo de la transacción. |
 | **Persistencia local** | Conservar versiones, consentimientos, estados e intentos. Antes de llamar a la red, guardar el sobre firmado y su hash, con un intento único por ronda y versión. |
@@ -53,4 +53,4 @@ El caso pasa de **320 unidades brutas a 60 unidades en pagos residuales**. El 81
 | **Respuesta perdida** | Se recupera el estado a partir del hash guardado, sin crear una segunda liquidación. |
 | **Comparación** | Se documenta qué aporta el flujo frente a transferencias independientes y qué queda por validar con usuarios. |
 
-Los artefactos públicos de prueba usarán datos sintéticos y evidencia revisada. La exportación excluirá semillas, claves privadas, credenciales y sobres firmados aún utilizables. B01 y B02 en testnet constan en el [registro histórico](evidencia-t03/registro-ejecuciones.md). La validación de B04 en testnet y los beneficios operativos siguen pendientes.
+Los artefactos públicos de prueba usarán datos sintéticos y evidencia revisada. La exportación excluirá semillas, claves privadas, credenciales y sobres firmados aún utilizables. B01 y B02 en testnet constan en el [registro histórico](evidencia-t03/registro-ejecuciones.md). B04 documenta la recuperación por hash mediante un script en testnet y consta en el [registro de ejecuciones T04](evidencia-t04/registro-ejecuciones.md). La recuperación desde la web operativa con Varial real en testnet y la validación de los beneficios operativos siguen pendientes.

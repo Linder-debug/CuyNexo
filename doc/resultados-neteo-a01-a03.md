@@ -2,7 +2,7 @@
 
 **Ejecución del 24 de noviembre de 2026:** 10 pruebas aprobadas, 0 fallidas.
 
-**Estado:** verificación independiente de Instinct pendiente. Este registro cubre R01/T01 del plan v0.3.
+**Estado:** verificación independiente del asistente de IA de verificación pendiente. Este registro cubre R01/T01 del plan v0.3.
 
 ## Caso de cuatro empresas
 
