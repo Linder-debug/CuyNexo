@@ -5,7 +5,7 @@
 | Control | Aplicación documentada |
 |---|---|
 | Alcance y aprobación | La v0.3 conserva los requisitos R01–R06. El 24 de noviembre de 2026, Linder autorizó implementar el plan v0.3 sin recortes. La revisión formal G0 queda sin cierre acreditado en la documentación disponible. Los cambios a invariantes, cuenta fuente, consentimiento o reintento se registran como decisión, actualizan las pruebas afectadas y pasan a revisión. [Decisiones](../../decisions.md) · [Plan](../1-CuyNexo_Plan_y_Especificacion_v0.3.pdf) |
-| Implementación, verificación y decisión | El registro distingue la implementación, la verificación de Instinct y la decisión de Linder. Los envíos archivados de T04 tuvieron aprobación puntual. La revisión técnica previa de una etapa cuenta como antecedente de esa etapa. [Registro T04](../evidencia-t04/registro-ejecuciones.md) |
+| Implementación, verificación y decisión | El registro distingue la implementación, la verificación del asistente de IA de verificación y la decisión de Linder. Los envíos archivados de T04 tuvieron aprobación puntual. La revisión técnica previa de una etapa cuenta como antecedente de esa etapa. [Registro T04](../evidencia-t04/registro-ejecuciones.md) |
 | Publicación | El proyecto contempla documentación revisada y evidencia sintética saneada. El registro del Hub, la integración de la rama y la entrega son hitos separados. T06 entrega un paquete local para revisión. [Decisiones](../../decisions.md#publicación-y-seguridad) |
 | Autoría y licencia | El README registra asistencia de IA y la licencia sigue pendiente de acuerdo. El árbol revisado carece de un archivo de licencia del proyecto. Los aportes y el reparto se documentarán cuando se confirmen. [README](../../README.md#autoría-ia-y-licencia) |
 
@@ -23,7 +23,7 @@ La autorización de implementación consta como decisión del proyecto. Las prot
 
 ## Revisión independiente pendiente
 
-La revisión final del paquete queda pendiente y se planifica **sin depender de Gonza**. La v0.3 prevé revisión de Instinct y decisión de Linder. Registrar qué persona o instancia revisó de forma independiente la entrega, su alcance, fecha, commit y hallazgos. El expediente queda listo para que el revisor:
+La revisión final del paquete queda pendiente y se planifica **sin depender de Gonza**. La v0.3 prevé revisión del asistente de IA de verificación y decisión de Linder. Registrar qué persona o instancia revisó de forma independiente la entrega, su alcance, fecha, commit y hallazgos. El expediente queda listo para que el revisor:
 
 1. Importe el bundle sobre la base indicada y reproduzca las 54 pruebas y B05.
 2. Contraste los resultados mostrados con los JSON B01–B04 y compruebe la precisión del sondeo B03.
