@@ -18,7 +18,7 @@ Se esperaba `tx_bad_auth` para el sobre sin la firma de B. La firma faltante de 
 
 ## Autoría y revisión
 
-`scripts/stellar-b03.mjs` lo escribió Instinct directamente para ejecutar los envíos B03 aprobados (no existía arnés), con la misma disciplina de evidencia pública de B01/B02. Las revisiones posteriores se registran en el [dictamen B03](../evidencia-b03/README.md) y el [registro T03](../evidencia-t03/registro-ejecuciones.md). Los scripts B01, B02 y B04 no se modificaron; ninguna aserción de las pruebas existentes cambió durante esa corrida (44/44 en esa etapa).
+`scripts/stellar-b03.mjs` lo escribió el asistente de IA de verificación directamente para ejecutar los envíos B03 aprobados (no existía arnés), con la misma disciplina de evidencia pública de B01/B02. Las revisiones posteriores se registran en el [dictamen B03](../evidencia-b03/README.md) y el [registro T03](../evidencia-t03/registro-ejecuciones.md). Los scripts B01, B02 y B04 no se modificaron; ninguna aserción de las pruebas existentes cambió durante esa corrida (44/44 en esa etapa).
 
 ## Alcance
 
