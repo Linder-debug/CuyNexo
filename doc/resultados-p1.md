@@ -15,8 +15,9 @@ P1-A, P1-B y P1-B.1.
 
 Versión de Node.js: 22.23.5.
 
-Los cambios locales aún no se identifican aquí
-mediante un commit final publicado.
+Los cambios de P1 quedaron registrados en e7fec66
+(tres commits sobre 7fe8f61). El commit 8ca734f
+incorpora la corrección posterior del README.
 
 PR #6 abierto, sin fusionar.
 
@@ -210,6 +211,42 @@ Verificación en clon limpio del commit
   los dos archivos `.example` no están ignorados.
 - Sin diferencias respecto de 7fe8f61 en src, web, fixtures,
   package.json, package-lock.json ni en los cuatro scripts de servicio.
+
+### Verificación adicional V13 a V18
+
+Clon limpio de GitHub, rama dev/varial-horizon-testnet,
+commit `8ca734f14c5271a496bbf04643a30cabd47d7b8f`.
+
+Node.js v22.23.5 y npm 10.9.9.
+
+| Verificación | Resultado |
+|---|---|
+| V13 | `git diff --check`: exit 0. Los archivos .env.local y .env.testnet.local están ignorados (exit 0); los dos archivos de ejemplo no están ignorados (exit 1). |
+| V14 | Directorio de trabajo inicialmente limpio. `npm ci`: exit 0, 0 vulnerabilidades. `npm test`: 75 pruebas aprobadas, 0 fallos. `npm audit`: 0 vulnerabilidades. |
+| V15 | Arranque predeterminado sin variables mediante `npm run p0:web`: transporte simulation, HTTP 200 e indicador de simulación correcto. |
+| V16 | Arranque mediante `node --env-file=.env.local scripts/operative-web.mjs`: transporte simulation, HTTP 200 e indicador de simulación correcto. |
+| V17 | Arranque mediante `node --env-file=.env.testnet.local scripts/operative-web.mjs`: transporte testnet, HTTP 200 e indicador TESTNET correcto en el HTML. Sin Varial ni transacciones. |
+| V18 | Comparaciones contra 7fe8f61 de los archivos protegidos: exit 0. Sin modificaciones al producto ni a sus dependencias. |
+
+Indicadores comprobados en las respuestas HTTP:
+
+- Simulación local · No se envían transacciones a Stellar.
+- Stellar TESTNET · Red de pruebas. No se utilizan fondos reales.
+
+La comparación contra 7fe8f61 no mostró diferencias en src,
+web, fixtures, package.json, package-lock.json ni en los
+scripts operative.mjs, operative-web.mjs, round-evidence.mjs
+y web-testnet.mjs.
+
+La comparación entre e7fec66 y 8ca734f mostró únicamente
+una modificación de README.md. Se registraron cuatro commits
+sobre 7fe8f61.
+
+Se retiraron los archivos .env.local, .env.testnet.local y
+los diarios SQLite de prueba. Directorio de trabajo final limpio.
+
+Inspección visual manual de la interfaz testnet: NO VERIFICADO.
+Recuperación con Varial real en testnet: NO VERIFICADO.
 
 Estado: verificado en simulación. No acredita Varial real ni
 Stellar testnet con transacciones.
