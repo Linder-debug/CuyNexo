@@ -469,13 +469,13 @@ El comando compila TypeScript y ejecuta las pruebas automatizadas de Node.js.
 | W01, 26 de noviembre | 69/69 |
 | W02, 27 de noviembre | 71/71 |
 | B1, 30 de noviembre, commit c786f24 | 72/72 |
-| P1, 1 de diciembre, sobre 7fe8f61 con los cambios de P1 | 75/75 |
+| P1, 1 de diciembre, commit e7fec66 (tres commits sobre 7fe8f61) | 75/75 |
 
 Las **72 de 72 pruebas fueron reproducidas localmente en el commit `c786f24a996c81179bdc80a3d460b8814760cd60`**.
 
 Estas cifras corresponden a pruebas locales, no a transacciones ejecutadas en Stellar testnet.
 
-La fila P1 corresponde a pruebas locales en simulación. El commit exacto de cierre de P1 y lo que queda sin verificar (Varial real en testnet y la comparación visual anterior a B1) están en el [expediente P1](doc/resultados-p1.md).
+La fila P1 corresponde a pruebas locales en simulación. La comparación visual anterior y posterior a B1 quedó verificada en simulación (con el límite descrito en el [expediente P1](doc/resultados-p1.md)). Sigue sin verificar la recuperación desde la interfaz con Varial real en testnet; el detalle está en el mismo expediente.
 
 El recorrido automatizado de Chromium con firmantes efímeros también se verificó a 1440 px y 390 px antes de B1. No equivale a una prueba de Varial real en un dispositivo móvil.
 
