@@ -1,7 +1,12 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  mkdirSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 const req = createRequire(process.cwd() + "/package.json");
@@ -22,10 +27,18 @@ const { application } = await import(
 );
 const dir = mkdtempSync(join(tmpdir(), "cuy-browser-"));
 let reentry;
+
+const mode = process.env.CUYNEXO_P1_MODE ?? "lost-response";
+
+assert.ok(
+  ["lost-response", "failure"].includes(mode),
+  "Modo de comprobación P1 no permitido",
+);
+
 const app = application(
   join(dir, "test.sqlite"),
   Date.now,
-  "lost-response",
+  mode,
   undefined,
   (code) => {
     reentry = code;
@@ -53,6 +66,215 @@ try {
     return p;
   }
   const admin = await page();
+
+  const viewportWidth = Number(
+    process.env.CUYNEXO_WIDTH ?? 1440,
+  );
+
+  const evidenceDir = process.env.CUYNEXO_EVIDENCE_DIR
+    ? resolve(process.env.CUYNEXO_EVIDENCE_DIR)
+    : null;
+
+  if (evidenceDir) {
+    mkdirSync(evidenceDir, { recursive: true });
+  }
+
+  async function captureStage(p, stage, filename) {
+    await p.waitForSelector("#" + stage, {
+      visible: true,
+    });
+
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo(0, 0);
+    });
+
+    const layout = await p.evaluate((stage) => {
+      const section = document.getElementById(stage);
+      const rect = section.getBoundingClientRect();
+
+      return {
+        viewport: innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        sectionWidth: section.scrollWidth,
+        sectionClientWidth: section.clientWidth,
+        sectionLeft: rect.left,
+        sectionRight: rect.right,
+        heading: section.querySelector("h2")?.textContent,
+        openDialogs: document.querySelectorAll("dialog[open]").length,
+        transport: document.getElementById("transportNotice")
+          .textContent.trim(),
+      };
+    }, stage);
+
+    assert.equal(layout.viewport, viewportWidth);
+
+    assert.ok(
+      layout.documentWidth <= layout.viewport,
+      `Desbordamiento horizontal en ${stage}: ` +
+      `${layout.documentWidth}/${layout.viewport}`,
+    );
+
+    assert.ok(
+      layout.sectionWidth <= layout.sectionClientWidth + 1,
+      `Desbordamiento interno en ${stage}`,
+    );
+
+    assert.ok(layout.sectionLeft >= -1);
+    assert.ok(layout.sectionRight <= viewportWidth + 1);
+    assert.equal(layout.openDialogs, 0);
+
+    assert.equal(
+      layout.transport,
+      "Simulación local · No se envían transacciones a Stellar.",
+    );
+
+    if (evidenceDir) {
+      const originalViewport = p.viewport();
+
+      const originalStyles = await p.evaluate(() => {
+        const nav = document.querySelector("#workspace nav");
+        const main = document.querySelector("main");
+
+        const saved = {
+          nav: nav.getAttribute("style"),
+          main: main.getAttribute("style"),
+          scrollX: window.scrollX,
+          scrollY: window.scrollY,
+        };
+
+        // Solo durante la captura móvil:
+        // evitar que la navegación fija cubra contenido.
+        if (getComputedStyle(nav).position === "fixed") {
+          nav.style.setProperty(
+            "position", "static", "important"
+          );
+
+          main.style.setProperty(
+            "padding-bottom", "16px", "important"
+          );
+        }
+
+        return saved;
+      });
+
+      try {
+        const dimensions = await p.evaluate(async () => {
+          await document.fonts.ready;
+
+          window.scrollTo(0, 0);
+
+          const section = document.querySelector(
+            "#workspace section:not([hidden])"
+          );
+
+          const bottom =
+            section.getBoundingClientRect().bottom +
+            window.scrollY;
+
+          return {
+            width: window.innerWidth,
+            height: Math.ceil(Math.max(
+              document.documentElement.scrollHeight,
+              document.body.scrollHeight,
+              bottom + 16,
+              window.innerHeight,
+            )),
+          };
+        });
+
+        assert.equal(dimensions.width, viewportWidth);
+
+        await p.setViewport({
+          ...originalViewport,
+          height: dimensions.height,
+        });
+
+        await p.evaluate(async () => {
+          await document.fonts.ready;
+          window.scrollTo(0, 0);
+        });
+
+        const finalLayout = await p.evaluate(() => {
+          const section = document.querySelector(
+            "#workspace section:not([hidden])"
+          );
+
+          const nav = document.querySelector("#workspace nav");
+
+          return {
+            width: innerWidth,
+            height: innerHeight,
+            documentHeight: document.documentElement.scrollHeight,
+            sectionBottom: section.getBoundingClientRect().bottom,
+            navPosition: getComputedStyle(nav).position,
+            navBottom: nav.getBoundingClientRect().bottom,
+            sectionTop: section.getBoundingClientRect().top,
+          };
+        });
+
+        assert.equal(finalLayout.width, viewportWidth);
+
+        assert.ok(
+          finalLayout.documentHeight <= finalLayout.height,
+          "El documento supera la altura de captura",
+        );
+
+        assert.ok(
+          finalLayout.sectionBottom <= finalLayout.height,
+          "La pantalla no cabe completa en la captura",
+        );
+
+        assert.notEqual(
+          finalLayout.navPosition,
+          "fixed",
+          "La navegación sigue fija durante la captura",
+        );
+
+        assert.ok(
+          finalLayout.navBottom <= finalLayout.sectionTop,
+          "La navegación se superpone al contenido",
+        );
+
+        await p.screenshot({
+          path: join(evidenceDir, filename),
+          fullPage: true,
+          captureBeyondViewport: true,
+        });
+
+        console.log(
+          `PASS captura completa: ${filename}, ` +
+          `${finalLayout.width}x${finalLayout.height} px, ` +
+          "sin superposición de navegación.",
+        );
+      } finally {
+        await p.setViewport(originalViewport);
+
+        await p.evaluate((saved) => {
+          const nav = document.querySelector("#workspace nav");
+          const main = document.querySelector("main");
+
+          for (const [element, style] of [
+            [nav, saved.nav],
+            [main, saved.main],
+          ]) {
+            if (style === null) {
+              element.removeAttribute("style");
+            } else {
+              element.setAttribute("style", style);
+            }
+          }
+
+          window.scrollTo(saved.scrollX, saved.scrollY);
+        }, originalStyles);
+      }
+    }
+
+    console.log(
+      `PASS R-P1.4: ${layout.heading}, ` +
+      `${viewportWidth} px, sin desbordamiento horizontal.`,
+    );
+  }
   assert.equal(await admin.$eval("#transportNotice", (e) => e.textContent.trim()), "Simulación local · No se envían transacciones a Stellar.");
   async function assertLimaDeadlines(p, signing = false) {
     const result = await p.evaluate(async (signing) => {
@@ -114,6 +336,11 @@ try {
     "fixture",
     "document.querySelector('#rows').textContent.includes('O1')",
   );
+  await captureStage(
+    admin,
+    "ob",
+    "01-obligaciones.png",
+  );
   await click(admin, "add");
   await admin.type("#value", "1.12345678");
   await admin.click("#rowForm button");
@@ -136,6 +363,11 @@ try {
     "document.querySelector('#agreement').textContent.includes('Pendiente de decisiones')",
   );
   await assertLimaDeadlines(admin);
+  await captureStage(
+    admin,
+    "ac",
+    "02-acuerdo.png",
+  );
   await click(
     admin,
     "cancel",
@@ -203,6 +435,39 @@ try {
         "refresh",
         "document.querySelector('#agreement').textContent.includes('Versión bloqueada por rechazo')",
       );
+      assert.equal(
+        await admin.$eval("#prepare", (e) => e.disabled),
+        true,
+      );
+
+      assert.equal(
+        await admin.$eval("#submit", (e) => e.disabled),
+        true,
+      );
+
+      assert.match(
+        await admin.$eval("#nextAction", (e) => e.textContent),
+        /Versión bloqueada por rechazo/,
+      );
+
+      assert.equal(
+        app.service.db.prepare(
+          "SELECT count(*) AS n FROM simulated_calls"
+        ).get().n,
+        0,
+      );
+
+      assert.equal(
+        app.service.db.prepare(
+          "SELECT count(*) AS n FROM settlement_attempts"
+        ).get().n,
+        0,
+      );
+
+      console.log(
+        "PASS R-P1.1: rechazo desde sesión propia, " +
+        "versión bloqueada, sin firmas ni envío.",
+      );
       await click(admin, "newVersion", "!document.querySelector('#ob').hidden");
       await click(admin, "calculate", "!document.querySelector('#ac').hidden");
       await click(
@@ -222,6 +487,11 @@ try {
     "document.querySelector('#auth').textContent.includes('Plazo para firmar')",
   );
   await assertLimaDeadlines(admin, true);
+  await captureStage(
+    admin,
+    "au",
+    "03-autorizaciones.png",
+  );
   for (const id of ["B", "A"]) {
     await pages[id].click('a[href="#au"]');
     await click(
@@ -245,11 +515,104 @@ try {
   }
   await admin.click('a[href="#re"]');
   await click(admin, "refresh", "!document.querySelector('#submit').disabled");
+  const preparedHash = app.service.state().transactionHash;
+
+  assert.match(preparedHash, /^[a-f0-9]{64}$/);
+
   await click(
     admin,
     "submit",
-    "document.querySelector('#result').textContent.includes('Verificando')",
+    mode === "failure"
+      ? "document.querySelector('#result').textContent.includes('Fallo conjunto confirmado')"
+      : "document.querySelector('#result').textContent.includes('Verificando')",
   );
+
+  if (mode === "failure") {
+    await pages.C.click('a[href="#re"]');
+
+    await click(
+      pages.C,
+      "refresh",
+      "document.querySelector('#result').textContent.includes('Fallo conjunto confirmado')",
+    );
+
+    assert.match(
+      await pages.C.$eval("#result", (e) => e.textContent),
+      /Pagado: 0 XLM · Recibido: 0 XLM/,
+    );
+
+    const verification = pages.C.waitForResponse(
+      (r) =>
+        r.url() === origin + "/lookup" &&
+        r.request().method() === "POST",
+    );
+
+    await click(pages.C, "lookup");
+
+    assert.equal((await verification).status(), 200);
+
+    const failed = app.service.state();
+
+    assert.equal(failed.attempt.state, "FAILED");
+    assert.equal(
+      failed.attempt.transactionHash,
+      preparedHash,
+    );
+
+    assert.ok(
+      failed.evidence.operations.every(op => !op.applied),
+    );
+
+    assert.equal(
+      app.service.db.prepare(
+        "SELECT count(*) AS n FROM simulated_calls"
+      ).get().n,
+      1,
+    );
+
+    assert.equal(
+      app.service.db.prepare(
+        "SELECT count(*) AS n FROM settlement_attempts"
+      ).get().n,
+      1,
+    );
+
+    await captureStage(
+      pages.C,
+      "re",
+      "05-resultado-fallido.png",
+    );
+
+    console.log(
+      "PASS R-P1.2: fallo confirmado, cero pagos " +
+      "aplicados y un único intento simulado.",
+    );
+  }
+  if (mode === "lost-response") {
+  const pending = app.service.state();
+
+  assert.equal(pending.attempt.state, "RECONCILING");
+  assert.equal(
+    pending.attempt.transactionHash,
+    preparedHash,
+  );
+
+  assert.ok(
+    pending.evidence.companies.every(
+      c => c.paid === null && c.received === null,
+    ),
+  );
+
+  assert.match(
+    await admin.$eval("#result", (e) => e.textContent),
+    /El resultado aún no se conoce/,
+  );
+
+  console.log(
+    "PASS R-P1.2: resultado pendiente, " +
+    "sin confirmación prematura.",
+  );
+
   const originalAttempt = await admin.$eval("#result", (e) => e.textContent);
   await click(admin, "logout", "!document.querySelector('#access').hidden");
   await click(admin, "openAdmin");
@@ -277,6 +640,60 @@ try {
   assert.match(
     await pages.C.$eval("#verified", (e) => e.textContent),
     /recibido 20 XLM/,
+  );
+  const recovered = app.service.state();
+
+  assert.equal(recovered.attempt.state, "SETTLED");
+
+  assert.equal(
+    recovered.attempt.transactionHash,
+    preparedHash,
+  );
+
+  assert.equal(
+    app.service.db.prepare(
+      "SELECT count(*) AS n FROM simulated_calls"
+    ).get().n,
+    1,
+  );
+
+  assert.equal(
+    app.service.db.prepare(
+      "SELECT count(*) AS n FROM settlement_attempts"
+    ).get().n,
+    1,
+  );
+
+  assert.equal(
+    await pages.C.$eval("#lookup", (e) => e.textContent.trim()),
+    "Verificar resultado",
+  );
+
+  const repeatedLookup = pages.C.waitForResponse(
+    (r) =>
+      r.url() === origin + "/lookup" &&
+      r.request().method() === "POST",
+  );
+
+  await click(pages.C, "lookup");
+
+  assert.equal((await repeatedLookup).status(), 200);
+
+  assert.equal(
+    app.service.state().attempt.transactionHash,
+    preparedHash,
+  );
+
+  assert.equal(
+    app.service.db.prepare(
+      "SELECT count(*) AS n FROM simulated_calls"
+    ).get().n,
+    1,
+  );
+
+  console.log(
+    "PASS R-P1.2: recuperación por el mismo hash, " +
+    "sin segundo envío simulado.",
   );
   await pages.C.browserContext().setDownloadBehavior({
     policy: "allow",
@@ -314,6 +731,11 @@ try {
     await pages.C.$eval("#result", (e) => e.textContent),
     /Recibido: 20 XLM/,
   );
+  await captureStage(
+    pages.C,
+    "re",
+    "04-resultado.png",
+  );
   assert.equal(await pages.C.$eval("#submit", (e) => e.hidden), true);
   assert.equal(
     await pages.C.evaluate(
@@ -324,6 +746,7 @@ try {
   console.log(
     "PASS Chromium: 5 sesiones, 4 consentimientos, 2 firmas, respuesta perdida y recuperación de C. Wallet de prueba.",
   );
+  }
 } finally {
   await browser.close();
   await new Promise((done) => app.server.close(done));

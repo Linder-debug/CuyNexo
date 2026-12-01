@@ -329,3 +329,305 @@ test('B1 HTTP: indicador coherente con el transporte efectivo', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/*
+ * P1-A: aceptación HTTP de rechazo y recuperación.
+ * Cuentas efímeras, SQLite temporal y transporte simulado.
+ * No contacta Stellar testnet.
+ */
+
+async function p1HttpLab(t, mode = 'success') {
+  const dir = mkdtempSync(join(tmpdir(), 'cuynexo-p1-'));
+  const app = application(join(dir, 'p1.sqlite'), Date.now, mode);
+
+  await new Promise(resolve =>
+    app.server.listen(0, '127.0.0.1', resolve)
+  );
+
+  t.after(async () => {
+    await new Promise(resolve => app.server.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const origin = 'http://127.0.0.1:' + app.server.address().port;
+
+  function client() {
+    let cookie = '';
+
+    return async (action, data = {}, expected = 200) => {
+      const response = await fetch(origin + '/' + action, {
+        method: 'POST',
+        headers: {
+          origin,
+          cookie,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      assert.equal(response.status, expected, result.error);
+
+      if (response.headers.has('set-cookie')) {
+        cookie = response.headers.get('set-cookie').split(';')[0];
+      }
+
+      return result;
+    };
+  }
+
+  const admin = client();
+  const keys = {};
+  const accounts = {};
+  const users = {};
+
+  await admin('admin', { code: app.code });
+
+  for (const id of fixture.participants) {
+    keys[id] = Keypair.random();
+    accounts[id] = keys[id].publicKey();
+    users[id] = client();
+  }
+
+  await admin('freeze', {
+    previous: null,
+    input: {
+      ...fixture,
+      accounts,
+      transactionSourceId: 'A',
+      consentBy: Date.now() + 60000
+    }
+  });
+
+  const { hash } = await admin('state');
+
+  for (const id of fixture.participants) {
+    const user = users[id];
+
+    const challenge = await user('challenge', {
+      id,
+      address: accounts[id]
+    });
+
+    await user('login', {
+      nonce: challenge.nonce,
+      signature: sign(keys[id], challenge.message)
+    });
+
+    const state = await user('state');
+
+    assert.equal(state.actor, 'participant');
+    assert.equal(state.id, id);
+    assert.equal(state.hash, hash);
+  }
+
+  async function vote(id, decision = 'ACCEPT') {
+    const user = users[id];
+
+    const { message } = await user('message', {
+      hash,
+      decision
+    });
+
+    await user('vote', {
+      hash,
+      decision,
+      signature: sign(keys[id], message)
+    });
+  }
+
+  async function prepareAndSign() {
+    for (const id of fixture.participants) {
+      await vote(id);
+    }
+
+    await admin('prepare', { hash });
+
+    for (const id of ['A', 'B']) {
+      const state = await users[id]('state');
+
+      const tx = TransactionBuilder.fromXDR(
+        state.unsignedXdr,
+        Networks.TESTNET
+      );
+
+      tx.sign(keys[id]);
+
+      await users[id]('partial', {
+        hash,
+        xdr: tx.toXDR()
+      });
+    }
+  }
+
+  function sendCount() {
+    return app.service.db
+      .prepare('SELECT count(*) AS n FROM simulated_calls')
+      .get().n;
+  }
+
+  function attemptCount() {
+    return app.service.db
+      .prepare('SELECT count(*) AS n FROM settlement_attempts')
+      .get().n;
+  }
+
+  return {
+    admin,
+    users,
+    hash,
+    vote,
+    prepareAndSign,
+    sendCount,
+    attemptCount
+  };
+}
+
+test('R-P1.1 HTTP: rechazo desde sesión propia bloquea firmas y envío', async t => {
+  const l = await p1HttpLab(t);
+
+  await l.vote('A');
+  await l.vote('B');
+  await l.vote('C', 'REJECT');
+
+  for (const client of [l.admin, ...Object.values(l.users)]) {
+    const state = await client('state');
+
+    assert.equal(state.hash, l.hash);
+    assert.equal(state.status, 'REJECTED');
+
+    assert.ok(state.votes.some(
+      vote => vote.participantId === 'C' &&
+              vote.decision === 'REJECT'
+    ));
+
+    assert.equal(state.unsignedXdr, undefined);
+    assert.equal(state.transactionHash, undefined);
+    assert.equal(state.attempt, undefined);
+    assert.equal(state.signers.length, 0);
+  }
+
+  await l.admin('prepare', { hash: l.hash }, 400);
+  await l.admin('submit', { hash: l.hash }, 400);
+
+  await l.users.A('partial', {
+    hash: l.hash,
+    xdr: 'invalid'
+  }, 400);
+
+  const final = await l.admin('state');
+
+  assert.equal(final.status, 'REJECTED');
+  assert.equal(l.sendCount(), 0);
+  assert.equal(l.attemptCount(), 0);
+});
+
+test('R-P1.2 HTTP: respuesta perdida, mismo hash y ningún segundo envío', async t => {
+  const l = await p1HttpLab(t, 'lost-response');
+
+  await l.prepareAndSign();
+
+  const prepared = await l.admin('state');
+  const originalHash = prepared.transactionHash;
+
+  assert.match(originalHash, /^[a-f0-9]{64}$/);
+
+  await l.admin('submit', { hash: l.hash });
+
+  const pending = await l.users.C('state');
+
+  assert.equal(pending.attempt.state, 'RECONCILING');
+  assert.equal(pending.attempt.transactionHash, originalHash);
+  assert.equal(pending.evidence.result, 'RECONCILING');
+
+  for (const company of pending.evidence.companies) {
+    assert.equal(company.paid, null);
+    assert.equal(company.received, null);
+  }
+
+  assert.equal(l.sendCount(), 1);
+  assert.equal(l.attemptCount(), 1);
+
+  // La empresa C utiliza la acción "Verificar resultado".
+  await l.users.C('lookup', { hash: l.hash });
+
+  const confirmed = await l.users.C('state');
+
+  assert.equal(confirmed.attempt.state, 'SETTLED');
+  assert.equal(confirmed.attempt.transactionHash, originalHash);
+  assert.equal(confirmed.evidence.result, 'SETTLED');
+
+  const companies = Object.fromEntries(
+    confirmed.evidence.companies.map(c => [c.id, c])
+  );
+
+  assert.equal(companies.A.paid, '500000000');
+  assert.equal(companies.B.paid, '100000000');
+  assert.equal(companies.C.received, '200000000');
+  assert.equal(companies.D.received, '400000000');
+
+  assert.equal(confirmed.evidence.operations.length, 3);
+
+  assert.ok(
+    confirmed.evidence.operations.every(op => op.applied)
+  );
+
+  // Repetir consultas no debe producir un nuevo envío.
+  await l.users.C('lookup', { hash: l.hash });
+  await l.admin('lookup', { hash: l.hash });
+
+  // Una empresa no puede retransmitir el intento.
+  await l.users.C('retry', { hash: l.hash }, 400);
+
+  const final = await l.admin('state');
+
+  assert.equal(final.attempt.transactionHash, originalHash);
+  assert.equal(final.attempt.state, 'SETTLED');
+  assert.equal(l.sendCount(), 1);
+  assert.equal(l.attemptCount(), 1);
+});
+
+test('R-P1.2 HTTP: fallo confirmado no aplica pagos', async t => {
+  const l = await p1HttpLab(t, 'failure');
+
+  await l.prepareAndSign();
+
+  const prepared = await l.admin('state');
+
+  await l.admin('submit', { hash: l.hash });
+
+  const failed = await l.users.C('state');
+
+  assert.equal(failed.attempt.state, 'FAILED');
+  assert.equal(
+    failed.attempt.transactionHash,
+    prepared.transactionHash
+  );
+
+  assert.equal(failed.evidence.result, 'FAILED');
+
+  for (const company of failed.evidence.companies) {
+    assert.equal(company.paid, '0');
+    assert.equal(company.received, '0');
+  }
+
+  assert.equal(failed.evidence.operations.length, 3);
+
+  assert.ok(
+    failed.evidence.operations.every(op => !op.applied)
+  );
+
+  await l.users.C('lookup', { hash: l.hash });
+
+  const final = await l.admin('state');
+
+  assert.equal(final.attempt.state, 'FAILED');
+  assert.equal(
+    final.attempt.transactionHash,
+    prepared.transactionHash
+  );
+
+  assert.equal(l.sendCount(), 1);
+  assert.equal(l.attemptCount(), 1);
+});
