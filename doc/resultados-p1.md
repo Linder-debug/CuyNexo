@@ -50,7 +50,7 @@ No se añadieron dependencias al proyecto.
 | R-P1.2 | Pruebas HTTP de respuesta perdida y fallo confirmado; recorrido Chromium | Verificado en simulación |
 | R-P1.2 testnet | Recuperación desde la interfaz con Varial real | NO VERIFICADO |
 | R-P1.3 | Prueba B1 HTTP, comprobación de tres vencimientos y guion de transporte | Verificado funcionalmente |
-| R-P1.3 comparación visual | Captura anterior a B1 | NO VERIFICADO |
+| R-P1.3 comparación visual | Captura antes y después de B1, 390 px | Verificado en simulación |
 | R-P1.4 | Recorrido Chromium y cuatro capturas a 390 px | Verificado en simulación |
 | R-P1.5 | Instalación y arranque con configuración P1-C | Verificado en simulación (commit bcc3350) |
 
@@ -111,8 +111,19 @@ comprobó los indicadores a 390 y 1440 px.
 
 No inicializó Horizon ni envió transacciones.
 
-La captura histórica anterior al ajuste B1
-permanece pendiente de comprobación.
+Comparación antes y después de B1
+([imagen](evidencia-p1/comparacion-b1/acuerdo-antes-despues-390.png)),
+pantalla Acuerdo a 390 px, simulación, navegador en zona Asia/Tokyo:
+
+- Antes (web/ui.js de 52728d2): "Plazo para decidir · 1/12/2026,
+  11:28:18 p. m." Usa la zona del navegador, con segundos y reloj de 12 h.
+- Después: "Plazo para decidir · 01/12/2026, 09:28 (Lima)".
+  Hora de Lima, 24 h, sin segundos, etiquetada.
+
+Límite: 52728d2 es un commit solo de documentación. La imagen
+"antes" se generó con la interfaz actual y únicamente web/ui.js
+de 52728d2, que es la única diferencia B1 que afecta la hora.
+No es una captura histórica literal.
 
 ## 7. R-P1.4: recorrido móvil
 
@@ -233,8 +244,6 @@ con Varial real.
 
 - Recuperación desde la web con Varial real
   en Stellar testnet: NO VERIFICADO.
-- Comparación visual anterior y posterior
-  de los vencimientos: NO VERIFICADO.
 
 No se acredita funcionamiento de Varial real
 en un teléfono físico.
