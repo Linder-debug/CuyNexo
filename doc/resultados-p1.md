@@ -52,7 +52,7 @@ No se añadieron dependencias al proyecto.
 | R-P1.3 | Prueba B1 HTTP, comprobación de tres vencimientos y guion de transporte | Verificado funcionalmente |
 | R-P1.3 comparación visual | Captura anterior a B1 | NO VERIFICADO |
 | R-P1.4 | Recorrido Chromium y cuatro capturas a 390 px | Verificado en simulación |
-| R-P1.5 | Instalación y arranque con configuración P1-C | NO VERIFICADO |
+| R-P1.5 | Instalación y arranque con configuración P1-C | Verificado en simulación (commit bcc3350) |
 
 ## 4. R-P1.1: rechazo
 
@@ -180,19 +180,28 @@ Archivos de configuración de ejemplo:
 - .env.example
 - .env.testnet.example
 
-La verificación final debe registrar:
+Verificación en clon limpio del commit
+`bcc3350cab2cfe27bf8851e4ab560b4041b60f5e`
+(rama dev/varial-horizon-testnet), 1 de diciembre de 2026:
 
-- Commit exacto del clon limpio.
-- Versión de Node.js y npm.
-- Resultado de npm ci.
-- Resultado de npm test.
-- Arranque predeterminado.
-- Arranque mediante archivo de entorno.
-- Indicador de transporte.
-- Protección de archivos privados.
+- Node.js v22.23.5 y npm 10.9.9.
+- `npm ci`: correcto, 0 vulnerabilidades.
+- `npm test`: 75 de 75 pruebas, 0 fallos.
+- Arranque predeterminado (`npm run p0:web`): HTTP 200 e
+  indicador "Simulación local · No se envían transacciones a Stellar."
+- Arranque con `.env.local` (copia de `.env.example`): HTTP 200 y
+  el mismo indicador de simulación.
+- Arranque con `.env.testnet.local` (copia de `.env.testnet.example`):
+  HTTP 200 e indicador "Stellar TESTNET · Red de pruebas. No se
+  utilizan fondos reales." Arranque pasivo: sin wallets, sin
+  transacciones, sin fondos.
+- `git check-ignore` lista `.env.local` y `.env.testnet.local`;
+  los dos archivos `.example` no están ignorados.
+- Sin diferencias respecto de 7fe8f61 en src, web, fixtures,
+  package.json, package-lock.json ni en los cuatro scripts de servicio.
 
-Estado: NO VERIFICADO para P1-C hasta recibir
-las salidas correspondientes.
+Estado: verificado en simulación. No acredita Varial real ni
+Stellar testnet con transacciones.
 
 ## 10. Evidencia histórica de Stellar testnet
 
@@ -226,7 +235,6 @@ con Varial real.
   en Stellar testnet: NO VERIFICADO.
 - Comparación visual anterior y posterior
   de los vencimientos: NO VERIFICADO.
-- Reproducción final P1-C: NO VERIFICADO.
 
 No se acredita funcionamiento de Varial real
 en un teléfono físico.
