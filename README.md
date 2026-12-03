@@ -67,7 +67,7 @@ El rechazo de un participante bloquea la versión del acuerdo. La recuperación 
 |---|---|
 | Motor de neteo | TypeScript |
 | Interfaz | HTML, CSS y JavaScript |
-| Servidor local | Node.js |
+| Servidor HTTP | Node.js |
 | Persistencia | SQLite |
 | Integridad del acuerdo | SHA-256 |
 | Identificación y consentimiento | SEP-53 |
@@ -79,7 +79,7 @@ El rechazo de un participante bloquea la versión del acuerdo. La recuperación 
 
 ## Ejecución local
 
-La aplicación se ejecuta exclusivamente en local. No dispone de un despliegue público.
+La ejecución local se mantiene disponible, independiente de la demo hospedada.
 
 ### Requisitos
 
@@ -129,6 +129,27 @@ Utilizar cuatro cuentas desechables de Varial Wallet en testnet y un perfil inde
 El código de acceso del coordinador se genera en el servidor y se muestra en la terminal privada.
 
 [Procedimiento completo de ejecución por roles](doc/reproduccion-p1.md)
+
+## Aplicación desplegada
+
+URL de demo: **PENDIENTE_URL_RENDER** (sustituir solo después de verificar el despliegue).
+
+D1 habilita el hospedaje HTTPS en Render Free, con un solo proceso y una ronda compartida. Configuración del Web Service Node:
+
+- Build Command: `npm ci --include=dev --ignore-scripts --no-audit --no-fund`
+- Start Command: `npm start`
+- `NODE_VERSION=22` (comprobar que Render resuelva una versión 22.x actualizada, al menos 22.13.0).
+- `CUYNEXO_PUBLIC_ORIGIN`: origen HTTPS exacto asignado por Render, sin barra final.
+- `PORT=10000` (o el puerto proporcionado por Render).
+- `CUYNEXO_COORDINATOR_CODE`: secreto aleatorio de 32 bytes en hexadecimal minúsculo; configurar únicamente en Render y no publicar.
+- `CUYNEXO_TRANSPORT=testnet` para la demo de testnet; si se omite, el transporte es simulado.
+- No configurar `CUYNEXO_SIM` para la demo pública. Usar la comprobación TCP predeterminada, sin ruta HTTP personalizada.
+
+El código de coordinador se consume una vez por proceso. No se imprime ni se regenera en modo hospedado; para reingresar tras perder la sesión, el operador debe rotar el secreto y reiniciar el servicio. Un reinicio puede reactivar el secreto anterior si no se rota.
+
+Render Free puede suspenderse tras 15 minutos sin tráfico y su disco es efímero. Pueden perderse sesiones, acuerdos e intentos SQLite; las transacciones ya registradas en Stellar testnet no se deshacen. Ante un intento incierto y pérdida del diario, no repetir la ronda ni reenviar pagos: consultar Horizon y conservar la evidencia antes de cualquier nueva operación. Usar exclusivamente cuentas desechables, activos de prueba y datos sintéticos. No es un servicio multiempresa aislado ni de producción.
+
+La evidencia W02 corresponde a una ejecución local histórica, no al hospedaje. D1 requiere verificar el recorrido completo en la URL pública antes de atribuirle una ejecución exitosa.
 
 ## Evidencia en Stellar testnet
 
@@ -204,9 +225,9 @@ La comparación visual anterior y posterior a B1 quedó verificada en simulació
 
 ## Alcance y limitaciones
 
-- Prototipo funcional ejecutado localmente.
+- Prototipo funcional con ejecución local verificada históricamente; hospedaje D1 pendiente de verificación.
 - Datos sintéticos y activos de prueba.
-- Sin fondos reales ni despliegue público.
+- Sin fondos reales; el hospedaje es exclusivamente una demo de prueba.
 - Sin demanda comercial ni ahorro monetario validados.
 - W02 acredita el camino exitoso en escritorio con Varial real.
 - W02 utilizó el servidor iniciado mediante un guion de prueba.

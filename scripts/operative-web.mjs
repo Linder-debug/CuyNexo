@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { Operative, expect } from './operative.mjs';
 import { calculateNetting } from '../dist/netting.js';
 import { verifySep53 } from '../dist/consents.js';
+import { hostingConfig, validateHosted } from './hosting.mjs';
 
 const token = () => randomBytes(32).toString('hex');
 const files = new Map(Object.entries({
@@ -13,33 +14,44 @@ const files = new Map(Object.entries({
   '/archivo.json':'doc/evidencia-t04/B01.json','/b05.json':'doc/evidencia-t05/B05.json',
   '/wallet.js':'node_modules/@stellar/varial-sdk/build/index.min.js','/fixture.json':'fixtures/cuatro-empresas.json'
 }));
-export function application(path, clock = Date.now, mode = 'success', createServer, onNextCode) {
+export function application(path, clock = Date.now, mode = 'success', createServer, onNextCode, hosting) {
+  if (hosting !== undefined) {
+    hosting = validateHosted(hosting.publicOrigin, hosting.coordinatorCode);
+    expect(!onNextCode, 'El modo hospedado no publica códigos de reingreso');
+  }
   const service = new Operative(path,clock,mode,createServer), sessions = new Map(), challenges = new Map();
-  let code = token();
-  const initialCode = code;
+  let code = hosting ? hosting.coordinatorCode : token();
+  const initialCode = hosting ? undefined : code;
   const server = http.createServer(async (req,res) => {
-    const origin = 'http://127.0.0.1:'+server.address().port;
+    const origin = hosting ? hosting.publicOrigin : 'http://127.0.0.1:'+server.address().port;
     const sid = /(?:^|; )cn=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1];
     const actor = sessions.get(sid);
     function json(value) { res.setHeader('Content-Type','application/json'); res.end(JSON.stringify(value ?? {})); }
     function login(data) {
       const key = token(); sessions.delete(sid);
       sessions.set(key,{...data,expires:clock()+3600000});
-      res.setHeader('Set-Cookie','cn='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600');
+      res.setHeader('Set-Cookie','cn='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600'+(hosting ? '; Secure' : ''));
     }
     try {
       expect(req.headers.host === new URL(origin).host,'Origen inválido');
+      if (hosting && req.headers.origin !== undefined) expect(req.headers.origin === origin,'Origen inválido');
       res.setHeader('Cache-Control','no-store');
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
       if (req.method === 'GET' && files.has(req.url)) {
         res.setHeader('Content-Type',({'/archivo.woff2':'font/woff2','/archivo-w01':'text/plain; charset=utf-8','/pt-sans.woff2':'font/woff2','/source-code-pro.woff2':'font/woff2','/logo.png':'image/png','/':'text/html; charset=utf-8','/style.css':'text/css','/fixture.json':'application/json','/archivo.json':'application/json','/b05.json':'application/json'})[req.url] ?? 'text/javascript');
         const bytes = await readFile(new URL('../'+files.get(req.url),import.meta.url));
-        if (req.url === '/' && mode === 'testnet') {
-          return res.end(bytes.toString()
+        if (req.url === '/' && (hosting || mode === 'testnet')) {
+          let html = bytes.toString();
+          if (mode === 'testnet') html = html
             .replace('Simulación local · pagos sin conexión a la red','Stellar TESTNET · activos de prueba')
             .replace('Simulación local · No se envían transacciones a Stellar.','Stellar TESTNET · Red de pruebas. No se utilizan fondos reales.')
-            .replace('Enviar al simulador','Enviar a Stellar testnet'));
+            .replace('Enviar al simulador','Enviar a Stellar testnet');
+          if (hosting) {
+            const notice = mode === 'testnet' ? 'Demo en testnet, datos sintéticos, puede reiniciarse' : 'Demo hospedada en simulación, datos sintéticos, puede reiniciarse';
+            html = html.replace(/(<aside id="transportNotice">[\s\S]*?<\/aside>)/, '$1\n<aside id="hostedNotice">'+notice+'</aside>');
+          }
+          return res.end(html);
         }
         return res.end(bytes);
       }
@@ -102,8 +114,11 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   expect(['simulation','testnet'].includes(transport),'Transporte desconocido');
   const mode = transport === 'testnet' ? 'testnet' : (process.env.CUYNEXO_SIM ?? 'success');
   expect(transport === 'testnet' || mode !== 'testnet','Selecciona testnet mediante CUYNEXO_TRANSPORT');
-  expect(process.stdout.isTTY, 'Inicia desde una terminal privada sin redirigir la salida');
+  const config = hostingConfig(process.env, process.stdout.isTTY);
   const path = process.env.CUYNEXO_DB ?? (transport === 'testnet' ? 'cuynexo-testnet.sqlite' : 'cuynexo-web.sqlite');
-  const app = application(path,Date.now,mode,undefined,next=>console.log('Código de reingreso (uso único): '+next));
-  app.server.listen(8765,'127.0.0.1',()=>console.log(transport+' · http://127.0.0.1:8765/\nCódigo de coordinador (uso único): '+app.code));
+  const app = application(path,Date.now,mode,undefined,config.hosting ? undefined : next=>console.log('Código de reingreso (uso único): '+next),config.hosting);
+  app.server.listen(config.port,config.host,()=>{
+    if (config.hosting) console.log(transport+' · '+config.hosting.publicOrigin);
+    else console.log(transport+' · http://127.0.0.1:8765/\nCódigo de coordinador (uso único): '+app.code);
+  });
 }
