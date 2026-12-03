@@ -132,7 +132,7 @@ El código de acceso del coordinador se genera en el servidor y se muestra en la
 
 ## Aplicación desplegada
 
-URL de demo: **PENDIENTE_URL_RENDER** (sustituir solo después de verificar el despliegue).
+URL de demo: <https://cuynexo-stellar.onrender.com> (Render Free, Stellar testnet, datos sintéticos; la primera carga puede tardar cerca de un minuto).
 
 D1 habilita el hospedaje HTTPS en Render Free, con un solo proceso y una ronda compartida. Configuración del Web Service Node:
 
