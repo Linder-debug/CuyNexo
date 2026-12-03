@@ -225,7 +225,7 @@ La comparación visual anterior y posterior a B1 quedó verificada en simulació
 
 ## Alcance y limitaciones
 
-- Prototipo funcional con ejecución local verificada históricamente; hospedaje D1 pendiente de verificación.
+- Prototipo funcional con ejecución local verificada históricamente; hospedaje D1 desplegado en Render Free y verificado a nivel de servicio (HTTP 200, aviso de datos sintéticos, rechazo de Host/Origin externo). El recorrido completo con Varial sobre la URL pública aún no tiene verificación independiente.
 - Datos sintéticos y activos de prueba.
 - Sin fondos reales; el hospedaje es exclusivamente una demo de prueba.
 - Sin demanda comercial ni ahorro monetario validados.
