@@ -11,11 +11,11 @@ Actualizada el 27 de noviembre de 2026 (versión anterior del 26 de noviembre). 
 | T05 vista mínima y B05 | Vista y B05 simulado hechos. **Prueba de comprensión con personas: pendiente.** | doc/evidencia-t05 | Sesiones con personas |
 | P0 web operativo | Hecho con wallet de prueba (71/71 en la rama) | doc/resultados-p0-web.md | Ninguna |
 | Varial real y transporte testnet | Hecho dos veces con Varial Wallet 5.53.1: W01 (26 nov, interfaz anterior) y W02 (27 nov, interfaz actual). Solo camino exitoso, escritorio. | doc/evidencia-web-wallet | Recuperación, rechazo y consulta con wallet real no probados |
-| T06 expediente, README, guion, capturas | **Parcial.** README con cifras actualizadas a 71/71. Capturas previas de Linder fuera del repositorio. Video sin grabar. | doc/evidencia-t06 | Actualizar, incorporar capturas, revisión independiente |
+| T06 expediente, README, guion, capturas | **Hecho.** README actualizado (cifras P1 75/75, URL de demo D1, video enlazado). Capturas W02 en doc/evidencia-web-wallet. | doc/evidencia-t06 | Revisión independiente |
 | G1 evidencia A reproducible | Con respaldo | pruebas locales | Revisión independiente |
 | G2 B01–B04 incl. reversión de B02 | Con respaldo en testnet | registro-ejecuciones | Ninguna |
 | G3 valor de Stellar frente a la alternativa | **Pendiente.** Sin registrar. | Datos disponibles: B05, comisión 0.00003 XLM, ≈5 s de inclusión en una observación | Medición de costos de transferencias independientes y registro de la decisión |
-| G4 expediente, README, video ≤3 min, revisión cruzada | **Pendiente.** | | Gonza ya no participa: definir quién revisa |
+| G4 expediente, README, video ≤3 min, revisión cruzada | **Parcial.** Video de demostración (2:55) grabado y enlazado en el README. Revisión cruzada pendiente. | | Gonza ya no participa: definir quién revisa |
 | Rama dev/varial-horizon-testnet en GitHub | Subida el 27 nov (52728d2). main sin cambios. | rama remota | PR: decisión aparte |
 | PR y main | PR no abierto | | Decisión del usuario |
 | Entrega en APEX | Pendiente, límite 4 dic 23:59 (Lima) | | Todo lo anterior |
