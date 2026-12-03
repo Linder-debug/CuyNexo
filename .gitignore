@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+/evidence/t03/
+/evidence/b04/
+/evidence/b03/
+
+# Configuraciones privadas de entorno
+.env
+.env.*
+!.env.example
+!.env.testnet.example

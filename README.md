@@ -1,56 +1,232 @@
 # CuyNexo
 
-Prototipo de compensación multilateral de deudas entre pequeñas empresas, preparado para Stellar Codember Perú 2026.
+**Compensación multilateral de deudas entre pequeñas empresas con liquidación atómica en Stellar.**
 
-> Estado: **en diseño, G0 pendiente**. Este repositorio contiene documentación inicial y un backlog de trabajo. No contiene una aplicación implementada ni evidencia de pruebas en Stellar testnet. El stack y los responsables están pendientes de acuerdo del equipo.
+Proyecto desarrollado para Stellar Codember Perú 2026.
 
-## Problema y propuesta
+[Ver video de demostración (2:55)](https://youtu.be/tRwIG-nSGuw) · [Repositorio](https://github.com/Linder-debug/CuyNexo)
 
-Cuando varias empresas mantienen deudas cruzadas, liquidar cada obligación por separado puede requerir más transferencias y mayor volumen de pagos. CuyNexo propone calcular los saldos netos y preparar una liquidación de ese resultado en Stellar testnet.
+## Problema
 
-El prototipo usará **datos sintéticos declarados**. No se afirma que exista demanda validada ni se usarán fondos reales. La reducción del volumen proviene del neteo, no de blockchain. El aporte de Stellar que se busca demostrar es una liquidación atómica con varios pagadores.
+Cuando varias pequeñas empresas mantienen deudas cruzadas, pagar cada obligación individualmente puede exigir más transferencias y un mayor volumen de pagos.
 
-## Alcance propuesto del P0
+## Solución
 
-- Entre 3 y 8 participantes, con importes exactos y neteo determinista.
-- Revisión y consentimiento de una misma versión de la propuesta.
-- Construcción de una transacción clásica con tres pagos y dos pagadores en el caso base.
-- Reunión de firmas sobre el mismo cuerpo de transacción.
-- Envío a Horizon testnet y verificación por hash.
-- Recuperación de respuestas perdidas sin generar un segundo pago.
+CuyNexo permite que grupos de 3 a 8 empresas calculen sus saldos netos, aprueben un acuerdo común y liquiden únicamente los pagos residuales mediante una transacción de Stellar.
 
-El ejemplo sintético del plan reduce el volumen bruto de 320 a 60 unidades, una reducción del 81,25 %. Es una propiedad de ese ejemplo, **no ahorro monetario validado ni resultado de una prueba on-chain**.
+El coordinador organiza la ronda sin custodiar las claves privadas de los participantes ni sustituir sus decisiones o firmas.
 
-## Decisiones pendientes
+## Ejemplo de funcionamiento
 
-G0 debe cerrar alcance, lenguaje, SDK de Stellar clásico, interfaz, persistencia y reparto del trabajo. TypeScript, Rust y Python siguen bajo evaluación; este repositorio no fija ninguno. Soroban no forma parte del P0 salvo justificación y aprobación de un cambio de alcance.
+Caso sintético de cuatro empresas: A, B, C y D.
 
-Las funciones a cubrir son producto y aceptación, implementación e integración, y revisión cruzada de evidencia y entrega. No hay responsables asignados ni colaboradores invitados por esta preparación.
+| Indicador | Resultado |
+|---|---|
+| Volumen original de obligaciones | 320 unidades |
+| Volumen residual | 60 unidades |
+| Reducción del volumen de pagos | 81,25 % |
+| Empresas participantes | 4 |
+| Pagadores | 2 |
+| Pagos residuales | 3 |
 
-## Documentación
+Los pagos resultantes son:
 
-- [Plan, presentación e infografía de referencia](doc/README.md). Materiales del 22 de noviembre de 2026, con notas de estado y copia del plan sin enlaces privados.
+| Origen | Destino | Importe |
+|---|---|---|
+| A | C | 20 |
+| A | D | 30 |
+| B | D | 10 |
 
-- [Especificación inicial](spec.md)
-- [Decisiones y límites](decisions.md)
-- El backlog se mantiene en los issues del repositorio, sin asignaciones iniciales.
+El 81,25 % corresponde a la reducción del volumen de pagos del ejemplo sintético. No representa un ahorro monetario validado.
 
-- [Arquitectura propuesta](doc/arquitectura.md) y [diagrama Mermaid](doc/diagrama-arquitectura.md). G0 y stack pendientes, sin implementación.
+## ¿Por qué Stellar?
 
-## Ejecución y evidencia
+El neteo se calcula fuera de blockchain mediante un algoritmo determinista.
 
-Todavía no hay instrucciones de instalación o ejecución, aplicación desplegada, direcciones de testnet, hashes de prueba ni video demo. Se añadirán con evidencia real después de cerrar G0 y aprobar el desarrollo. La documentación no demuestra por sí sola atomicidad, recuperación ni funcionalidad.
+Stellar permite reunir los tres pagos residuales en una única transacción clásica, autorizada por las cuentas fuente correspondientes y con ejecución atómica de sus operaciones de pago.
 
-## Seguridad y publicación
+Si una operación falla, ninguno de los pagos se aplica. La comisión y otros efectos de cuenta se consideran por separado.
 
-Solo documentación revisada y datos sintéticos. No subir semillas o claves, incluso de testnet, tokens, archivos `.env`, bases de datos locales, datos empresariales reales, capturas privadas ni transacciones firmadas que aún puedan ejecutarse. La copia revisada del plan en `doc` excluye enlaces privados. Los originales de Drive se conservan sin cambios; las conversaciones de trabajo y los materiales privados relacionados no se publican aquí.
+CuyNexo utiliza Stellar clásico, no contratos inteligentes de Soroban.
 
-## Autoría, IA y licencia
+## Flujo operativo
 
-La documentación inicial se preparó con asistencia de IA a partir del plan de CuyNexo y de una revisión técnica. No se ha incorporado código previo ni de terceros en esta inicialización. Cualquier reutilización futura deberá declararse con su origen y licencia.
+1. El coordinador carga las obligaciones y calcula el neteo.
+2. Se congela una versión del acuerdo mediante un hash SHA-256.
+3. Las cuatro empresas se identifican y registran sus consentimientos.
+4. El coordinador prepara los pagos para firma.
+5. A y B firman el mismo cuerpo de transacción.
+6. El coordinador envía la transacción.
+7. Se verifica el resultado por hash y se descarga la evidencia de la ronda.
 
-La licencia está pendiente de acuerdo del equipo; no se concede una licencia abierta por el solo hecho de que el repositorio sea visible. Los integrantes y sus aportes se documentarán tras confirmar el reparto.
+El rechazo de un participante bloquea la versión del acuerdo. La recuperación utiliza el hash del intento original para evitar generar nuevos pagos ante una respuesta incierta.
 
-## Hitos del evento
+## Arquitectura
 
-Según las [bases de Codember](https://stellar.mintedinpe.com/codember/bases), el registro del repositorio en el Hub vence el 25 de noviembre de 2026 a las 23:59 y la entrega final el 4 de diciembre de 2026 a las 23:59, hora de Lima. Crear este repositorio **no equivale a registrarlo en el Hub**. No se afirma que el checkpoint ya esté completado.
+| Componente | Tecnología |
+|---|---|
+| Motor de neteo | TypeScript |
+| Interfaz | HTML, CSS y JavaScript |
+| Servidor local | Node.js |
+| Persistencia | SQLite |
+| Integridad del acuerdo | SHA-256 |
+| Identificación y consentimiento | SEP-53 |
+| Wallet | Varial |
+| Liquidación | Stellar clásico |
+| Transporte externo | Horizon testnet |
+
+[Arquitectura detallada](doc/arquitectura.md) · [Diagrama de arquitectura](doc/diagrama-arquitectura.md) · [Especificación](spec.md)
+
+## Ejecución local
+
+La aplicación se ejecuta exclusivamente en local. No dispone de un despliegue público.
+
+### Requisitos
+
+- Node.js 22.13.0 o superior.
+- npm.
+- Navegador web.
+- Varial Wallet 5.53.1 para reproducir el recorrido histórico con la extensión real.
+- Conexión a Internet para instalar dependencias y operar en testnet.
+
+### Instalación
+
+```bash
+git clone https://github.com/Linder-debug/CuyNexo.git
+cd CuyNexo
+npm ci --ignore-scripts --no-audit --no-fund
+```
+
+### Modo simulación
+
+```bash
+npm run p0:web
+```
+
+Abrir: http://127.0.0.1:8765
+
+El transporte simulado no envía transacciones a Stellar.
+
+### Modo Stellar testnet
+
+Linux y macOS:
+
+```bash
+CUYNEXO_TRANSPORT=testnet npm run p0:web
+```
+
+Windows PowerShell:
+
+```powershell
+$env:CUYNEXO_TRANSPORT = "testnet"
+npm run p0:web
+```
+
+Abrir: http://127.0.0.1:8765
+
+Utilizar cuatro cuentas desechables de Varial Wallet en testnet y un perfil independiente para el coordinador. Las cuentas deben estar activadas y disponer de XLM de prueba antes de preparar la transacción.
+
+El código de acceso del coordinador se genera en el servidor y se muestra en la terminal privada.
+
+[Procedimiento completo de ejecución por roles](doc/reproduccion-p1.md)
+
+## Evidencia en Stellar testnet
+
+### W02: ejecución con Varial Wallet real
+
+Fecha: 27 de noviembre de 2026.
+
+| Indicador | Resultado registrado |
+|---|---|
+| Conexiones de empresas | 4/4 |
+| Firmas de identificación | 4/4 |
+| Firmas de consentimiento | 4/4 |
+| Firmas de transacción | 2/2 |
+| Transacciones enviadas | 1 |
+| Pagos aplicados | 3 |
+| Volumen liquidado | 60 XLM de prueba |
+| Comisión | 0.00003 XLM |
+| Ledger | 5958983 |
+
+Hash de transacción:
+
+```text
+83667c2f095812522f00876bb0f752f15ee2164dbefaa847dd9e54e2b2a29fee
+```
+
+[Consultar transacción en Horizon testnet](https://horizon-testnet.stellar.org/transactions/83667c2f095812522f00876bb0f752f15ee2164dbefaa847dd9e54e2b2a29fee)
+
+### Direcciones públicas de prueba W02
+
+| Empresa | Dirección pública |
+|---|---|
+| A | GBF5QMC24TNA6A4BQL3JVLJFYBVXJG2A6DR2R6534THSQBXL3GJ73O7K |
+| B | GBKWO4R7XZN7NUCAVTOGLKN4H7335VYNSCC3CHE7UBKJYN233INTTJAB |
+| C | GAJKVCFDNKBHNMAKMCM6XPNWAPMG7TBTWFIKQFS6BUHPAF2FCLPDVDFX |
+| D | GAXXIV3CHBDVJGJDFSIIT2PAD6CLU4LPWNMDFGFPB2FIZGBMAZMC4IL3 |
+
+### Capturas
+
+Coordinador antes de enviar:
+
+![Coordinador antes de enviar](doc/evidencia-web-wallet/w02/06-antes-de-enviar.png)
+
+Resultado confirmado:
+
+![Resultado confirmado](doc/evidencia-web-wallet/w02/07-resultado-coordinador.png)
+
+Las capturas corresponden a la ejecución histórica W02, anterior a los ajustes visuales B1.
+
+### Evidencias adicionales
+
+- B01: tres pagos aplicados correctamente.
+- B02: fallo de una operación sin aplicación de los pagos.
+- B04: recuperación por hash mediante script en testnet.
+- W01 y W02: registro completo de ejecución con Varial ([detalle](doc/evidencia-web-wallet/README.md)).
+
+Las transacciones y cuentas de testnet pueden dejar de estar disponibles cuando la red de pruebas se reinicia. El repositorio conserva la evidencia histórica.
+
+## Pruebas automatizadas
+
+```bash
+npm test
+```
+
+| Referencia | Pruebas locales |
+|---|---|
+| W02, 27 de noviembre | 71/71 |
+| B1, 30 de noviembre | 72/72 |
+| P1, 1 de diciembre, commit e7fec66 | 75/75 |
+
+La comparación visual anterior y posterior a B1 quedó verificada en simulación, con los límites descritos en el expediente P1.
+
+[Reproducción local](doc/reproduccion-p1.md)
+
+## Alcance y limitaciones
+
+- Prototipo funcional ejecutado localmente.
+- Datos sintéticos y activos de prueba.
+- Sin fondos reales ni despliegue público.
+- Sin demanda comercial ni ahorro monetario validados.
+- W02 acredita el camino exitoso en escritorio con Varial real.
+- W02 utilizó el servidor iniciado mediante un guion de prueba.
+- La recuperación desde la interfaz con Varial real en testnet continúa sin verificar.
+- Las pruebas automáticas en simulación no equivalen a nuevas ejecuciones en testnet.
+- La solución no está certificada para producción.
+
+## Integrantes y declaración de uso de IA
+
+- Único integrante actual: Linder López Rivera (Linder-debug).
+- Aporte histórico: Gonzalo López (Gonza) propuso evaluar Rust con Python durante la discusión inicial del stack.
+- Se utilizó inteligencia artificial para apoyar la planificación, documentación, implementación y revisión técnica, según el [registro de decisiones](decisions.md).
+- La inicialización del proyecto se realizó sin incorporar código propio previo.
+- Las dependencias de terceros están declaradas en `package.json`.
+- Licencia del proyecto: pendiente de definir. La publicación del repositorio no concede por sí sola una licencia abierta.
+
+## Entrega
+
+Stellar Codember Perú 2026.
+
+- [Repositorio del proyecto](https://github.com/Linder-debug/CuyNexo)
+- [Video final de demostración](https://youtu.be/tRwIG-nSGuw)
+- [Documentación técnica](doc/README.md)
