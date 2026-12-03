@@ -1,6 +1,6 @@
 # Matriz de estado frente al plan v0.3
 
-Actualizada el 27 de noviembre de 2026 (versión anterior del 26 de noviembre). «Hecho» solo cuando hay evidencia enlazada. Un documento redactado no cuenta como cumplido. Las fechas son propuestas, no compromisos.
+Actualizada el 3 de diciembre de 2026 (versiones anteriores del 26 y 27 de noviembre). «Hecho» solo cuando hay evidencia enlazada. Un documento redactado no cuenta como cumplido. Las fechas son propuestas, no compromisos.
 
 | Bloque o puerta | Estado | Evidencia | Falta |
 |---|---|---|---|
